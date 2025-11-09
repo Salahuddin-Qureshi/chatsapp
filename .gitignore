@@ -1,0 +1,25 @@
+# Node dependencies
+chatsapp/node_modules/
+chatsapp-backend/node_modules/
+
+# Build outputs
+chatsapp/dist/
+chatsapp/.vercel/
+chatsapp-backend/dist/
+
+# Environment files
+chatsapp/.env
+chatsapp-backend/.env
+
+# SQLite data
+chatsapp-backend/data/
+
+# Logs
+*.log
+
+# Misc
+.DS_Store
+Thumbs.db
+
+chatsapp-backend/prisma/data/
+

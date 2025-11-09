@@ -1,0 +1,136 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(uuid())
+  organisationId String
+  firstName     String
+  lastName      String
+  email         String         @unique
+  phone         String?
+  teamSize      Int?
+  passwordHash  String
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  messages      Message[]
+  participants  Participant[]
+  refreshTokens RefreshToken[]
+  organisation  Organisation   @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  memberships   WorkspaceMember[]
+}
+
+model Conversation {
+  id           String         @id @default(uuid())
+  workspaceId  String
+  title        String
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  participants Participant[]
+  messages     Message[]
+  workspace    Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+model Participant {
+  id             String        @id @default(uuid())
+  role           String        @default("member")
+  userId         String
+  conversationId String
+  joinedAt       DateTime      @default(now())
+
+  user         User         @relation(fields: [userId], references: [id])
+  conversation Conversation @relation(fields: [conversationId], references: [id])
+
+  @@unique([userId, conversationId])
+  @@index([conversationId])
+  @@index([userId])
+}
+
+model Message {
+  id             String       @id @default(uuid())
+  content        String
+  createdAt      DateTime     @default(now())
+  authorId       String
+  conversationId String
+
+  author       User         @relation(fields: [authorId], references: [id])
+  conversation Conversation @relation(fields: [conversationId], references: [id])
+
+  @@index([conversationId])
+  @@index([authorId])
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Organisation {
+  id          String        @id @default(uuid())
+  name        String
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  users       User[]
+  workspaces  Workspace[]
+  connectors  ConnectorConfig[]
+}
+
+model Workspace {
+  id              String             @id @default(uuid())
+  organisationId  String
+  name            String
+  description     String?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  conversations   Conversation[]
+  members         WorkspaceMember[]
+
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+
+  @@index([organisationId])
+}
+
+model WorkspaceMember {
+  id           String      @id @default(uuid())
+  workspaceId  String
+  userId       String
+  role         String      @default("member")
+  createdAt    DateTime    @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+}
+
+model ConnectorConfig {
+  id              String        @id @default(uuid())
+  organisationId  String
+  type            String
+  config          Json
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+
+  @@index([organisationId])
+  @@unique([organisationId, type])
+}
